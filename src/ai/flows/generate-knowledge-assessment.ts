@@ -67,7 +67,8 @@ const generateKnowledgeAssessmentPrompt = ai.definePrompt({
 
   The questions should be a mix of multiple-choice, true/false, image-based (if applicable), and text-input types.
   
-  For image-based questions, provide an 'imageGenerationPrompt' that describes the image to be generated. For example, for a biology question about cells, a good prompt would be 'A diagram of an animal cell with major organelles labeled'. Do not provide an imageUri.
+  For image-based questions, you MUST provide an 'imageGenerationPrompt' that describes the image to be generated. For example, for a biology question about cells, a good prompt would be 'A diagram of an animal cell with major organelles labeled'.
+  You MUST NOT provide an 'imageUri' in your response.
 
   Ensure that the questions are appropriate for the user's age and preferred subject.
 
