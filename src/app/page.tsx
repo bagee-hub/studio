@@ -11,6 +11,7 @@ import { AppHeader } from '@/components/app-header';
 
 const initialAppState: AppState = {
   stage: 'userInfo',
+  completedTopics: [],
 };
 
 export default function Home() {
@@ -23,6 +24,7 @@ export default function Home() {
 
   const handleUserInfoSubmit = (userInfo: UserInfo, assessment: Assessment) => {
     setAppState({
+      ...initialAppState,
       stage: 'assessment',
       userInfo,
       assessment,
@@ -42,6 +44,20 @@ export default function Home() {
       ...prev,
       stage: 'learningPath',
       learningPath,
+    }));
+  };
+
+  const handleTopicComplete = (topicTitle: string) => {
+    setAppState(prev => ({
+        ...prev,
+        completedTopics: [...(prev.completedTopics ?? []), topicTitle]
+    }));
+  };
+
+  const handleNewTopics = (newLearningPath: LearningPath) => {
+    setAppState(prev => ({
+        ...prev,
+        learningPath: newLearningPath
     }));
   };
   
@@ -81,7 +97,14 @@ export default function Home() {
         return <p>Error: Assessment results not found.</p>;
       case 'learningPath':
         if (appState.learningPath && appState.userInfo) {
-          return <LearningPathComponent learningPath={appState.learningPath} onRestart={restart} userInfo={appState.userInfo} />;
+          return <LearningPathComponent 
+                    learningPath={appState.learningPath} 
+                    onRestart={restart} 
+                    userInfo={appState.userInfo}
+                    onTopicComplete={handleTopicComplete}
+                    completedTopics={appState.completedTopics ?? []}
+                    onNewTopics={handleNewTopics}
+                  />;
         }
         return <p>Error: Learning path not found.</p>;
       default:

@@ -10,9 +10,9 @@ import {
 } from '@/components/ui/card';
 import { Button } from './ui/button';
 import type { LearningPath, LearningTopic, UserInfo, EvaluateTopicUnderstandingOutput } from '@/lib/types';
-import { GraduationCap, Sparkles, BookOpen, CheckCircle, XCircle, Lightbulb } from 'lucide-react';
+import { GraduationCap, Sparkles, BookOpen, CheckCircle, XCircle, Lightbulb, ListTodo, ThumbsUp, ArrowRight } from 'lucide-react';
 import KnowledgeAssessment from './knowledge-assessment';
-import { evaluateUnderstandingAction } from '@/app/actions';
+import { evaluateUnderstandingAction, generateLearningPathAction, suggestNextTopicsAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import LoadingSpinner from './loading-spinner';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -21,10 +21,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 type LearningPathComponentProps = {
   learningPath: LearningPath;
   userInfo: UserInfo;
+  completedTopics: string[];
   onRestart: () => void;
+  onTopicComplete: (topicTitle: string) => void;
+  onNewTopics: (newLearningPath: LearningPath) => void;
 };
 
-type LearningStage = 'content' | 'evaluation' | 'results' | 'completed';
+type LearningStage = 'content' | 'evaluation' | 'results' | 'completed' | 'topicSelection';
 
 const SimpleMarkdownParser = ({ content }: { content: string }) => {
   if (!content || typeof content !== 'string') return null;
@@ -130,28 +133,42 @@ const SimpleMarkdownParser = ({ content }: { content: string }) => {
 };
 
 
-export default function LearningPathComponent({ learningPath, onRestart, userInfo }: LearningPathComponentProps) {
+export default function LearningPathComponent({ learningPath, onRestart, userInfo, onTopicComplete, completedTopics, onNewTopics }: LearningPathComponentProps) {
   const [currentTopicIndex, setCurrentTopicIndex] = useState(0);
   const [stage, setStage] = useState<LearningStage>('content');
   const [topicResults, setTopicResults] = useState<EvaluateTopicUnderstandingOutput | null>(null);
   const [userAnswers, setUserAnswers] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [nextTopicSuggestions, setNextTopicSuggestions] = useState<string[]>([]);
   const { toast } = useToast();
   
   const currentTopic = learningPath?.learningPath?.[currentTopicIndex];
 
-  if (!currentTopic) {
+  if (!currentTopic && stage !== 'topicSelection') {
+    // Finished all topics, move to suggestion stage
+    (async () => {
+        setIsLoading(true);
+        try {
+            const suggestions = await suggestNextTopicsAction({
+                preferredStemSubject: userInfo.preferredStemSubject,
+                completedTopics: completedTopics,
+            });
+            setNextTopicSuggestions(suggestions.suggestions);
+            setStage('topicSelection');
+        } catch (error) {
+            console.error("Failed to suggest next topics", error);
+            toast({ variant: "destructive", title: "Error", description: "Could not generate new topic suggestions." });
+            setStage('completed'); // Fallback to final completed screen
+        } finally {
+            setIsLoading(false);
+        }
+    })();
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Learning Path Complete!</CardTitle>
-          <CardDescription>You have completed all the topics in your learning path.</CardDescription>
-        </CardHeader>
-        <CardFooter>
-          <Button onClick={onRestart}>Start Over</Button>
-        </CardFooter>
-      </Card>
-    );
+        <div className="flex justify-center items-center min-h-[400px]">
+            <LoadingSpinner className="h-12 w-12"/>
+            <p className="ml-4 text-muted-foreground">Generating your next learning steps...</p>
+        </div>
+    )
   }
 
   const handleStartEvaluation = () => {
@@ -182,15 +199,59 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
   };
 
   const handleNextTopic = () => {
+    onTopicComplete(currentTopic.title);
     if (currentTopicIndex < learningPath.learningPath.length - 1) {
       setCurrentTopicIndex(prev => prev + 1);
       setStage('content');
       setTopicResults(null);
       setUserAnswers([]);
     } else {
-      setStage('completed');
+        // Just finished the last topic, need to fetch suggestions
+        (async () => {
+            setIsLoading(true);
+            try {
+                const suggestions = await suggestNextTopicsAction({
+                    preferredStemSubject: userInfo.preferredStemSubject,
+                    completedTopics: [...completedTopics, currentTopic.title],
+                });
+                setNextTopicSuggestions(suggestions.suggestions);
+                setStage('topicSelection');
+            } catch (error) {
+                console.error("Failed to suggest next topics", error);
+                toast({ variant: "destructive", title: "Error", description: "Could not generate new topic suggestions." });
+                setStage('completed');
+            } finally {
+                setIsLoading(false);
+            }
+        })();
     }
   };
+
+  const handleSelectNewTopic = async (topic: string) => {
+    setIsLoading(true);
+    try {
+      // We use the overall understanding from the *initial* assessment
+      // and the newly selected topic to generate the next path.
+      const assessmentResults = `User has completed the following topics: ${[...completedTopics, currentTopic.title].join(', ')}. Now they want to learn about: ${topic}`;
+      
+      const newLearningPath = await generateLearningPathAction({
+        assessmentResults,
+        preferredStemSubject: topic,
+      });
+      
+      onNewTopics(newLearningPath);
+      setCurrentTopicIndex(0);
+      setStage('content');
+      setTopicResults(null);
+      setUserAnswers([]);
+
+    } catch (error) {
+        console.error("Failed to generate new learning path", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not generate the new learning path." });
+    } finally {
+        setIsLoading(false);
+    }
+  }
   
   const renderContent = () => (
     <Card className="w-full animate-in fade-in-50 duration-500">
@@ -285,26 +346,58 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
                 </Button>
             )}
             <Button onClick={handleNextTopic}>
-                {currentTopicIndex < learningPath.learningPath.length - 1 ? "Continue to Next Topic" : "Finish Learning Path"}
+                {currentTopicIndex < learningPath.learningPath.length - 1 ? "Continue to Next Topic" : "Finish & See What's Next"}
             </Button>
         </CardFooter>
       </Card>
     );
   };
   
+  const renderTopicSelection = () => (
+    <Card className="w-full animate-in fade-in-50 duration-500">
+        <CardHeader>
+            <div className="flex justify-center items-center mb-4">
+                <ListTodo className="h-16 w-16 text-primary"/>
+            </div>
+            <CardTitle className="text-3xl font-bold text-center">Choose Your Next Adventure!</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground mt-2 text-center">
+                You're doing great! Based on what you've learned, here are some suggested next topics.
+            </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {nextTopicSuggestions.map(topic => (
+                <Button 
+                    key={topic} 
+                    variant="outline" 
+                    size="lg"
+                    className="h-auto py-4 text-base justify-between"
+                    onClick={() => handleSelectNewTopic(topic)}
+                    disabled={isLoading}
+                >
+                    <span>{topic}</span>
+                    <ArrowRight className="h-5 w-5"/>
+                </Button>
+            ))}
+        </CardContent>
+        <CardFooter className="flex justify-center pt-4">
+            <Button onClick={onRestart} variant="ghost">I'm done for now, start over later.</Button>
+        </CardFooter>
+     </Card>
+  );
+
   const renderCompleted = () => (
      <Card className="w-full text-center p-8 animate-in fade-in-50 duration-500">
         <CardHeader>
             <div className="flex justify-center items-center mb-4">
-                <GraduationCap className="h-16 w-16 text-primary"/>
+                <ThumbsUp className="h-16 w-16 text-primary"/>
             </div>
-            <CardTitle className="text-3xl font-bold">Congratulations!</CardTitle>
+            <CardTitle className="text-3xl font-bold">Great Job!</CardTitle>
             <CardDescription className="text-lg text-muted-foreground mt-2">
-                You have successfully completed your personalized learning path.
+                You have successfully completed this part of your learning path.
             </CardDescription>
         </CardHeader>
         <CardContent>
-            <p>We hope this has been a valuable learning experience. Keep exploring and learning!</p>
+            <p>We hope this has been a valuable learning experience. Feel free to start a new path anytime.</p>
         </CardContent>
         <CardFooter className="flex justify-center">
             <Button onClick={onRestart} size="lg">Start a New Path</Button>
@@ -316,7 +409,7 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
     return (
         <div className="flex justify-center items-center min-h-[400px]">
             <LoadingSpinner className="h-12 w-12"/>
-            <p className="ml-4 text-muted-foreground">Evaluating your answers...</p>
+            <p className="ml-4 text-muted-foreground">Preparing your next steps...</p>
 
         </div>
     )
@@ -326,6 +419,7 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
     case 'content': return renderContent();
     case 'evaluation': return renderEvaluation();
     case 'results': return renderResults();
+    case 'topicSelection': return renderTopicSelection();
     case 'completed': return renderCompleted();
     default: return <p>An unexpected error occurred.</p>;
   }

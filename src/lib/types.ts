@@ -34,6 +34,7 @@ export interface AppState {
   userInfo?: UserInfo;
   assessment?: Assessment;
   learningPath?: LearningPath;
+  completedTopics: string[];
 }
 
 export type { EvaluateTopicUnderstandingOutput };
