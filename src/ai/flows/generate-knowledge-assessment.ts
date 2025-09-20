@@ -12,6 +12,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { generateImage } from './generate-image';
 
 const GenerateKnowledgeAssessmentInputSchema = z.object({
   name: z.string().describe("The user's name."),
@@ -32,7 +33,8 @@ const QuestionSchema = z.object({
   questionText: z.string(),
   options: z.array(z.string()).optional(),
   correctAnswer: z.string(),
-  imageUri: z.string().url().optional(),
+  imageUri: z.string().optional(),
+  imageGenerationPrompt: z.string().optional().describe('A prompt to generate an image for an image-based question.')
 });
 
 const GenerateKnowledgeAssessmentOutputSchema = z.object({
@@ -63,9 +65,9 @@ const generateKnowledgeAssessmentPrompt = ai.definePrompt({
   Location: {{{location}}}
   Preferred STEM Subject: {{{preferredStemSubject}}}
 
-  The questions should be a mix of multiple-choice, true/false, image-based (if applicable and you can find a suitable public domain image), and text-input types.
-  For image-based questions, use a placeholder image from 'https://picsum.photos' if a real image is not available.
-  For example: "https://picsum.photos/seed/123/600/400"
+  The questions should be a mix of multiple-choice, true/false, image-based (if applicable), and text-input types.
+  
+  For image-based questions, provide an 'imageGenerationPrompt' that describes the image to be generated. For example, for a biology question about cells, a good prompt would be 'A diagram of an animal cell with major organelles labeled'. Do not provide an imageUri.
 
   Ensure that the questions are appropriate for the user's age and preferred subject.
 
@@ -81,6 +83,26 @@ const generateKnowledgeAssessmentFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await generateKnowledgeAssessmentPrompt(input);
-    return output!;
+    if (!output) {
+      throw new Error('Failed to generate assessment questions.');
+    }
+
+    const imageGenerationPromises = output.questions.map(async (question) => {
+      if (question.type === 'image-based' && question.imageGenerationPrompt) {
+        try {
+          const imageResult = await generateImage(question.imageGenerationPrompt);
+          question.imageUri = imageResult.imageDataUri;
+        } catch (error) {
+          console.error(`Failed to generate image for question: "${question.questionText}". Using placeholder.`, error);
+          // Fallback to a placeholder if image generation fails
+          question.imageUri = 'https://picsum.photos/seed/placeholder/600/400';
+        }
+      }
+      return question;
+    });
+
+    output.questions = await Promise.all(imageGenerationPromises);
+    
+    return output;
   }
 );

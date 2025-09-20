@@ -16,7 +16,9 @@ export interface UserInfo {
   preferredStemSubject: STEMSubject;
 }
 
-export type Question = GenerateKnowledgeAssessmentOutput['questions'][0];
+export type Question = GenerateKnowledgeAssessmentOutput['questions'][0] & {
+    imageUri?: string;
+};
 
 export interface Assessment {
   questions: Question[];

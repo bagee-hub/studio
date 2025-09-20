@@ -59,7 +59,6 @@ const QuestionRenderer = ({
                 alt="Question image"
                 width={600}
                 height={400}
-                data-ai-hint="animal cell"
                 className="rounded-lg border object-cover"
               />
           )}
@@ -88,6 +87,12 @@ const QuestionRenderer = ({
       return <p>Unsupported question type.</p>;
   }
 };
+
+type KnowledgeAssessmentProps = {
+  assessment: Assessment;
+  onCompleted: (assessment: Assessment) => void;
+};
+
 
 export default function KnowledgeAssessment({ assessment, onCompleted }: KnowledgeAssessmentProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
