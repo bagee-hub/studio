@@ -53,7 +53,7 @@ const SimpleMarkdownParser = ({ content }: { content: string }) => {
               inTable = true;
           }
           const row = trimmedLine.split('|').slice(1, -1).map(cell => cell.trim());
-          if (!row.every(cell => cell.match(/^-+$/))) {
+          if (!row.every(cell => cell.match(/^:?-+:?$/))) {
             tableRows.push(row);
           }
       } else {
