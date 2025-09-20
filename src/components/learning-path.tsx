@@ -370,12 +370,12 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
                     key={topic} 
                     variant="outline" 
                     size="lg"
-                    className="h-auto py-4 text-base justify-between"
+                    className="h-auto py-4 text-base justify-between items-center"
                     onClick={() => handleSelectNewTopic(topic)}
                     disabled={isLoading}
                 >
-                    <span>{topic}</span>
-                    <ArrowRight className="h-5 w-5"/>
+                    <span className="text-left whitespace-normal flex-1">{topic}</span>
+                    <ArrowRight className="h-5 w-5 ml-4"/>
                 </Button>
             ))}
         </CardContent>
