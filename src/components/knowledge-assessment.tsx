@@ -15,17 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { evaluateUnderstandingAction } from '@/app/actions';
 import LoadingSpinner from './loading-spinner';
 import { useToast } from '@/hooks/use-toast';
 import { FileQuestion } from 'lucide-react';
-
-type KnowledgeAssessmentProps = {
-  assessment: Assessment;
-  onCompleted: (assessment: Assessment) => void;
-};
 
 const QuestionRenderer = ({
   question,
@@ -36,12 +30,17 @@ const QuestionRenderer = ({
   userAnswer: string;
   onAnswerChange: (answer: string) => void;
 }) => {
+    let options = question.options || [];
+    if (question.type === 'true-false') {
+        options = ['True', 'False'];
+    }
+
   switch (question.type) {
     case 'multiple-choice':
     case 'true-false':
       return (
         <RadioGroup value={userAnswer} onValueChange={onAnswerChange} className="space-y-3">
-          {question.options?.map((option) => (
+          {options.map((option) => (
             <div key={option} className="flex items-center space-x-3">
               <RadioGroupItem value={option} id={option} />
               <Label htmlFor={option} className="font-normal text-base">
