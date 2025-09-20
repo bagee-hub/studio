@@ -9,6 +9,7 @@ export type Gender = typeof Genders[number];
 
 export interface UserInfo {
   name: string;
+  email: string;
   age: number;
   gender: Gender;
   location: string;

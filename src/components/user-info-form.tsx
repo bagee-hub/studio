@@ -30,6 +30,7 @@ import { BrainCircuit } from 'lucide-react';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
+  email: z.string().email({ message: 'Please enter a valid email address.' }),
   age: z.coerce.number().min(5, { message: 'You must be at least 5 years old.' }).max(100),
   gender: z.enum(Genders),
   location: z.string().min(2, { message: 'Location is required.' }),
@@ -48,6 +49,7 @@ export default function UserInfoForm({ onSubmitted }: UserInfoFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
+      email: '',
       age: 18,
       location: '',
     },
@@ -94,6 +96,19 @@ export default function UserInfoForm({ onSubmitted }: UserInfoFormProps) {
                     <FormLabel>Name</FormLabel>
                     <FormControl>
                       <Input placeholder="e.g. Ada Lovelace" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="e.g. ada@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -149,31 +164,31 @@ export default function UserInfoForm({ onSubmitted }: UserInfoFormProps) {
                   </FormItem>
                 )}
               />
+               <FormField
+                control={form.control}
+                name="preferredStemSubject"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Preferred STEM Subject</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a subject" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {STEMSubjects.map((subject) => (
+                          <SelectItem key={subject} value={subject}>
+                            {subject}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-            <FormField
-              control={form.control}
-              name="preferredStemSubject"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Preferred STEM Subject</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a subject" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {STEMSubjects.map((subject) => (
-                        <SelectItem key={subject} value={subject}>
-                          {subject}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <div className="flex justify-end">
               <Button type="submit" disabled={isLoading} size="lg">
                 {isLoading ? (

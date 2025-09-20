@@ -14,13 +14,14 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateKnowledgeAssessmentInputSchema = z.object({
-  name: z.string().describe('The user\'s name.'),
-  age: z.number().describe('The user\'s age.'),
-  gender: z.string().describe('The user\'s gender.'),
-  location: z.string().describe('The user\'s location.'),
+  name: z.string().describe("The user's name."),
+  email: z.string().email().describe("The user's email."),
+  age: z.number().describe("The user's age."),
+  gender: z.string().describe("The user's gender."),
+  location: z.string().describe("The user's location."),
   preferredStemSubject: z
     .string()
-    .describe('The user\'s preferred STEM subject.'),
+    .describe("The user's preferred STEM subject."),
 });
 export type GenerateKnowledgeAssessmentInput = z.infer<
   typeof GenerateKnowledgeAssessmentInputSchema
@@ -56,6 +57,7 @@ const generateKnowledgeAssessmentPrompt = ai.definePrompt({
   Generate a dynamic set of questions based on the following user information:
 
   Name: {{{name}}}
+  Email: {{{email}}}
   Age: {{{age}}}
   Gender: {{{gender}}}
   Location: {{{location}}}
