@@ -1,3 +1,11 @@
+
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "biology-cell",
+      "description": "A diagram of an animal cell for a biology question.",
+      "imageUrl": "https://picsum.photos/seed/101/600/400",
+      "imageHint": "animal cell"
+    }
+  ]
 }
