@@ -27,25 +27,33 @@ type LearningStage = 'content' | 'evaluation' | 'results' | 'completed';
 
 const SimpleMarkdownParser = ({ content }: { content: string }) => {
   if (!content) return null;
+
+  const parseLine = (line: string) => {
+    // Bold and Italic
+    line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    line = line.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    return { __html: line };
+  };
+
   return (
     <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
       {content.split('\n').map((line, index) => {
         if (line.startsWith('### ')) {
-          return <h3 key={index} className="text-lg font-semibold mt-4 mb-2">{line.substring(4)}</h3>;
+          return <h3 key={index} className="text-lg font-semibold mt-4 mb-2" dangerouslySetInnerHTML={parseLine(line.substring(4))} />;
         }
         if (line.startsWith('## ')) {
-          return <h2 key={index} className="text-xl font-bold mt-6 mb-3 border-b pb-2">{line.substring(3)}</h2>;
+          return <h2 key={index} className="text-xl font-bold mt-6 mb-3 border-b pb-2" dangerouslySetInnerHTML={parseLine(line.substring(3))} />;
         }
         if (line.startsWith('# ')) {
-          return <h1 key={index} className="text-2xl font-extrabold mt-8 mb-4">{line.substring(2)}</h1>;
+          return <h1 key={index} className="text-2xl font-extrabold mt-8 mb-4" dangerouslySetInnerHTML={parseLine(line.substring(2))} />;
         }
         if (line.startsWith('* ')) {
-          return <li key={index} className="ml-5 list-disc">{line.substring(2)}</li>;
+          return <li key={index} className="ml-5 list-disc" dangerouslySetInnerHTML={parseLine(line.substring(2))} />;
         }
         if (line.trim() === '') {
           return null;
         }
-        return <p key={index} className="mb-2 text-muted-foreground">{line}</p>;
+        return <p key={index} className="mb-2 text-muted-foreground" dangerouslySetInnerHTML={parseLine(line)} />;
       })}
     </div>
   );
@@ -256,6 +264,7 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
         <div className="flex justify-center items-center min-h-[400px]">
             <LoadingSpinner className="h-12 w-12"/>
             <p className="ml-4 text-muted-foreground">Evaluating your answers...</p>
+
         </div>
     )
   }
