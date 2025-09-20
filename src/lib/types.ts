@@ -25,6 +25,8 @@ export interface Assessment {
   results?: EvaluateTopicUnderstandingOutput;
 }
 
+export type LearningTopic = PersonalizedLearningPathOutput['learningPath'][0];
+
 export type LearningPath = PersonalizedLearningPathOutput;
 
 export interface AppState {
@@ -33,3 +35,5 @@ export interface AppState {
   assessment?: Assessment;
   learningPath?: LearningPath;
 }
+
+export type { EvaluateTopicUnderstandingOutput };

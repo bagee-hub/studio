@@ -1,4 +1,3 @@
-// src/ai/flows/personalize-learning-path.ts
 'use server';
 
 /**
@@ -11,6 +10,25 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+
+const QuestionSchema = z.object({
+  type: z.enum(['multiple-choice', 'true-false', 'text-input']),
+  questionText: z.string(),
+  options: z.array(z.string()).optional(),
+  correctAnswer: z.string(),
+});
+
+const TopicSchema = z.object({
+  title: z.string().describe('The title of the learning topic.'),
+  content: z
+    .array(z.string())
+    .describe(
+      'The learning content for the topic, split into pages. Each string in the array is a page of markdown content.'
+    ),
+  evaluation: z
+    .array(QuestionSchema)
+    .describe('A set of questions to evaluate understanding of the topic.'),
+});
 
 const PersonalizedLearningPathInputSchema = z.object({
   assessmentResults: z
@@ -26,8 +44,10 @@ export type PersonalizedLearningPathInput = z.infer<
 
 const PersonalizedLearningPathOutputSchema = z.object({
   learningPath: z
-    .string()
-    .describe('A personalized learning path tailored to the user.'),
+    .array(TopicSchema)
+    .describe(
+      'A personalized learning path consisting of an array of topics, tailored to the user.'
+    ),
 });
 export type PersonalizedLearningPathOutput = z.infer<
   typeof PersonalizedLearningPathOutputSchema
@@ -48,7 +68,14 @@ const prompt = ai.definePrompt({
 Assessment Results: {{{assessmentResults}}}
 Preferred STEM Subject: {{{preferredStemSubject}}}
 
-Create a learning path using inquiry-based pedagogy, that is tailored to the user's assessed knowledge level and is appropriate to the provided subject. The output should be a JSON object with a 'learningPath' field containing the markdown formatted learning path.`,
+Create a learning path using inquiry-based pedagogy, that is tailored to the user's assessed knowledge level and is appropriate to the provided subject. 
+
+The learning path should be a series of topics. Each topic must contain:
+1. A title.
+2. Learning content, broken down into one or two pages (as an array of strings). The content should be in Markdown format.
+3. An evaluation section with 2-3 questions (multiple-choice, true-false, or text-input) to assess understanding of the topic.
+
+The output must be a JSON object with a 'learningPath' field containing an array of these topic objects.`,
 });
 
 const generatePersonalizedLearningPathFlow = ai.defineFlow(

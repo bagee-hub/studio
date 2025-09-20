@@ -1,5 +1,5 @@
 'use client';
-
+import { useState } from 'react';
 import {
   Card,
   CardContent,
@@ -9,60 +9,261 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from './ui/button';
-import type { LearningPath } from '@/lib/types';
-import { GraduationCap, Sparkles } from 'lucide-react';
+import type { LearningPath, LearningTopic, UserInfo, EvaluateTopicUnderstandingOutput } from '@/lib/types';
+import { GraduationCap, Sparkles, BookOpen, ChevronLeft, ChevronRight, CheckCircle, XCircle, Lightbulb } from 'lucide-react';
+import KnowledgeAssessment from './knowledge-assessment';
+import { evaluateUnderstandingAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import LoadingSpinner from './loading-spinner';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 type LearningPathComponentProps = {
   learningPath: LearningPath;
+  userInfo: UserInfo;
   onRestart: () => void;
 };
 
-// A simple markdown-to-JSX parser
-const parseLearningPath = (path: string) => {
-    if (!path) return null;
-    return path.split('\n').map((line, index) => {
-      if (line.startsWith('### ')) {
-        return <h3 key={index} className="text-lg font-semibold mt-4 mb-2">{line.substring(4)}</h3>;
-      }
-      if (line.startsWith('## ')) {
-        return <h2 key={index} className="text-xl font-bold mt-6 mb-3 border-b pb-2">{line.substring(3)}</h2>;
-      }
-      if (line.startsWith('# ')) {
-        return <h1 key={index} className="text-2xl font-extrabold mt-8 mb-4">{line.substring(2)}</h1>;
-      }
-      if (line.startsWith('* ')) {
-        return <li key={index} className="ml-5 list-disc">{line.substring(2)}</li>;
-      }
-      if (line.trim() === '') {
-        return null;
-      }
-      return <p key={index} className="mb-2 text-muted-foreground">{line}</p>;
-    });
+type LearningStage = 'content' | 'evaluation' | 'results' | 'completed';
+
+const SimpleMarkdownParser = ({ content }: { content: string }) => {
+  if (!content) return null;
+  return (
+    <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
+      {content.split('\n').map((line, index) => {
+        if (line.startsWith('### ')) {
+          return <h3 key={index} className="text-lg font-semibold mt-4 mb-2">{line.substring(4)}</h3>;
+        }
+        if (line.startsWith('## ')) {
+          return <h2 key={index} className="text-xl font-bold mt-6 mb-3 border-b pb-2">{line.substring(3)}</h2>;
+        }
+        if (line.startsWith('# ')) {
+          return <h1 key={index} className="text-2xl font-extrabold mt-8 mb-4">{line.substring(2)}</h1>;
+        }
+        if (line.startsWith('* ')) {
+          return <li key={index} className="ml-5 list-disc">{line.substring(2)}</li>;
+        }
+        if (line.trim() === '') {
+          return null;
+        }
+        return <p key={index} className="mb-2 text-muted-foreground">{line}</p>;
+      })}
+    </div>
+  );
+};
+
+
+export default function LearningPathComponent({ learningPath, onRestart, userInfo }: LearningPathComponentProps) {
+  const [currentTopicIndex, setCurrentTopicIndex] = useState(0);
+  const [currentContentPageIndex, setCurrentContentPageIndex] = useState(0);
+  const [stage, setStage] = useState<LearningStage>('content');
+  const [topicResults, setTopicResults] = useState<EvaluateTopicUnderstandingOutput | null>(null);
+  const [userAnswers, setUserAnswers] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  if (!learningPath.learningPath || learningPath.learningPath.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Learning Path Complete!</CardTitle>
+          <CardDescription>You have completed all the topics in your learning path.</CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <Button onClick={onRestart}>Start Over</Button>
+        </CardFooter>
+      </Card>
+    );
+  }
+
+  const currentTopic = learningPath.learningPath[currentTopicIndex];
+  const isLastContentPage = currentContentPageIndex === currentTopic.content.length - 1;
+
+  const handleNextPage = () => {
+    if (!isLastContentPage) {
+      setCurrentContentPageIndex(prev => prev + 1);
+    } else {
+      setStage('evaluation');
+    }
   };
 
-export default function LearningPathComponent({ learningPath, onRestart }: LearningPathComponentProps) {
-  return (
+  const handlePrevPage = () => {
+    if (currentContentPageIndex > 0) {
+      setCurrentContentPageIndex(prev => prev - 1);
+    }
+  };
+
+  const handleEvaluationComplete = async (assessment: { questions: LearningTopic['evaluation'], userAnswers: string[] }) => {
+    setIsLoading(true);
+    try {
+      const results = await evaluateUnderstandingAction({
+        topic: currentTopic.title,
+        questions: assessment.questions.map(q => q.questionText),
+        userResponses: assessment.userAnswers,
+      });
+      setTopicResults(results);
+      setUserAnswers(assessment.userAnswers);
+      setStage('results');
+    } catch (error) {
+      console.error("Evaluation failed", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Could not evaluate your topic understanding. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleNextTopic = () => {
+    if (currentTopicIndex < learningPath.learningPath.length - 1) {
+      setCurrentTopicIndex(prev => prev + 1);
+      setCurrentContentPageIndex(0);
+      setStage('content');
+      setTopicResults(null);
+      setUserAnswers([]);
+    } else {
+      setStage('completed');
+    }
+  };
+  
+  const renderContent = () => (
     <Card className="w-full animate-in fade-in-50 duration-500">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-2xl font-headline">
-          <GraduationCap className="h-8 w-8 text-primary" />
-          Your Personalized Learning Path
+          <BookOpen className="h-8 w-8 text-primary" />
+          Topic: {currentTopic.title}
         </CardTitle>
-        <CardDescription className="flex items-center gap-1">
-          <Sparkles className="h-4 w-4 text-accent-foreground" />
-          This path has been generated by AI to suit your knowledge level and interests.
+        <CardDescription>
+          Page {currentContentPageIndex + 1} of {currentTopic.content.length}
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
-            {parseLearningPath(learningPath.learningPath)}
-        </div>
+      <CardContent className="min-h-[300px]">
+        <SimpleMarkdownParser content={currentTopic.content[currentContentPageIndex]} />
       </CardContent>
-      <CardFooter className="flex justify-end">
-        <Button onClick={onRestart} variant="outline">
-            Start Over
+      <CardFooter className="flex justify-between">
+        <Button variant="outline" onClick={handlePrevPage} disabled={currentContentPageIndex === 0}>
+          <ChevronLeft /> Previous
+        </Button>
+        <Button onClick={handleNextPage}>
+          {isLastContentPage ? "Start Evaluation" : "Next"} <ChevronRight />
         </Button>
       </CardFooter>
     </Card>
   );
+
+  const renderEvaluation = () => (
+    <KnowledgeAssessment
+      assessment={{ questions: currentTopic.evaluation, userAnswers: [] }}
+      onCompleted={handleEvaluationComplete}
+    />
+  );
+
+  const renderResults = () => {
+    if (!topicResults) return <p>Loading results...</p>;
+    
+    // A simple check if the user passed. E.g., >50% correct.
+    const correctAnswers = topicResults.feedbackPerQuestion.filter(f => f.isCorrect).length;
+    const passThreshold = topicResults.feedbackPerQuestion.length / 2;
+    const didPass = correctAnswers >= passThreshold;
+
+    return (
+      <Card className="w-full animate-in fade-in-50 duration-500">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-2xl font-headline">
+            {didPass ? <CheckCircle className="h-8 w-8 text-green-500" /> : <XCircle className="h-8 w-8 text-destructive" />}
+            Evaluation Results: {currentTopic.title}
+          </CardTitle>
+          <CardDescription>
+            {didPass ? "Great job! You've shown a good understanding of this topic." : "It looks like you could use a bit more review on this topic."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+           <div>
+              <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+                <Lightbulb className="h-5 w-5 text-accent-foreground" />
+                Overall Feedback
+              </h3>
+              <p className="text-muted-foreground bg-secondary/50 p-4 rounded-md border">
+                {topicResults.overallUnderstanding}
+              </p>
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Question Breakdown</h3>
+              <Accordion type="single" collapsible className="w-full">
+                {topicResults.feedbackPerQuestion.map((item, index) => (
+                  <AccordionItem value={`item-${index}`} key={index}>
+                    <AccordionTrigger className="text-left">
+                      <div className="flex items-center gap-3">
+                        {item.isCorrect ? (
+                          <CheckCircle className="h-5 w-5 text-green-500 shrink-0" />
+                        ) : (
+                          <XCircle className="h-5 w-5 text-destructive shrink-0" />
+                        )}
+                        <span className="flex-1">Question {index + 1}: {item.question}</span>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-3 pl-8">
+                      <p>
+                        <span className="font-semibold">Your answer:</span> {userAnswers[index] || 'No answer provided'}
+                      </p>
+                      <p className="bg-muted/50 p-3 rounded-md border text-muted-foreground">
+                        <span className="font-semibold text-foreground">Feedback:</span> {item.feedback}
+                      </p>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
+        </CardContent>
+        <CardFooter className="flex justify-end gap-2">
+            {!didPass && (
+                <Button variant="outline" onClick={() => setStage('content')}>
+                    Revisit Topic
+                </Button>
+            )}
+            <Button onClick={handleNextTopic}>
+                {currentTopicIndex < learningPath.learningPath.length - 1 ? "Continue to Next Topic" : "Finish Learning Path"}
+            </Button>
+        </CardFooter>
+      </Card>
+    );
+  };
+  
+  const renderCompleted = () => (
+     <Card className="w-full text-center p-8 animate-in fade-in-50 duration-500">
+        <CardHeader>
+            <div className="flex justify-center items-center mb-4">
+                <GraduationCap className="h-16 w-16 text-primary"/>
+            </div>
+            <CardTitle className="text-3xl font-bold">Congratulations!</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground mt-2">
+                You have successfully completed your personalized learning path.
+            </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <p>We hope this has been a valuable learning experience. Keep exploring and learning!</p>
+        </CardContent>
+        <CardFooter className="flex justify-center">
+            <Button onClick={onRestart} size="lg">Start a New Path</Button>
+        </CardFooter>
+     </Card>
+  );
+
+  if (isLoading) {
+    return (
+        <div className="flex justify-center items-center min-h-[400px]">
+            <LoadingSpinner className="h-12 w-12"/>
+            <p className="ml-4 text-muted-foreground">Evaluating your answers...</p>
+        </div>
+    )
+  }
+
+  switch(stage) {
+    case 'content': return renderContent();
+    case 'evaluation': return renderEvaluation();
+    case 'results': return renderResults();
+    case 'completed': return renderCompleted();
+    default: return <p>An unexpected error occurred.</p>;
+  }
 }

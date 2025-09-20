@@ -7,7 +7,6 @@ import UserInfoForm from '@/components/user-info-form';
 import KnowledgeAssessment from '@/components/knowledge-assessment';
 import AssessmentResults from '@/components/assessment-results';
 import LearningPathComponent from '@/components/learning-path';
-import { Button } from '@/components/ui/button';
 import { AppHeader } from '@/components/app-header';
 
 const initialAppState: AppState = {
@@ -81,8 +80,8 @@ export default function Home() {
         }
         return <p>Error: Assessment results not found.</p>;
       case 'learningPath':
-        if (appState.learningPath) {
-          return <LearningPathComponent learningPath={appState.learningPath} onRestart={restart} />;
+        if (appState.learningPath && appState.userInfo) {
+          return <LearningPathComponent learningPath={appState.learningPath} onRestart={restart} userInfo={appState.userInfo} />;
         }
         return <p>Error: Learning path not found.</p>;
       default:
