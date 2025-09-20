@@ -35,72 +35,95 @@ const SimpleMarkdownParser = ({ content }: { content: string }) => {
     line = line.replace(/\*(.*?)\*/g, '<em>$1</em>');
     return { __html: line };
   };
-
+  
+  const elements: JSX.Element[] = [];
   const lines = content.split('\n');
-  const elements = [];
+
   let inTable = false;
-  let tableHeaderRead = false;
-  let currentTable: React.ReactElement | null = null;
+  let tableRows: string[][] = [];
+  
+  lines.forEach((line, i) => {
+      const trimmedLine = line.trim();
+      
+      if (trimmedLine.startsWith('|') && trimmedLine.endsWith('|')) {
+          if (!inTable) {
+              inTable = true;
+          }
+          const row = trimmedLine.split('|').slice(1, -1).map(cell => cell.trim());
+          if (!row.every(cell => cell.match(/^-+$/))) {
+            tableRows.push(row);
+          }
+      } else {
+          if (inTable) {
+              // End of table, render it
+              if (tableRows.length > 0) {
+                  const header = tableRows.shift();
+                  elements.push(
+                      <Table key={`table-${i}`} className="my-4">
+                          <TableHeader>
+                              <TableRow>
+                                  {header?.map((cell, hIndex) => (
+                                      <TableHead key={hIndex} dangerouslySetInnerHTML={parseLine(cell)} />
+                                  ))}
+                              </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                              {tableRows.map((row, rIndex) => (
+                                  <TableRow key={rIndex}>
+                                      {row.map((cell, cIndex) => (
+                                          <TableCell key={cIndex} dangerouslySetInnerHTML={parseLine(cell)} />
+                                      ))}
+                                  </TableRow>
+                              ))}
+                          </TableBody>
+                      </Table>
+                  );
+              }
+              inTable = false;
+              tableRows = [];
+          }
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
+          // Handle other elements
+          if (trimmedLine.startsWith('# ')) {
+              elements.push(<h1 key={i} className="text-2xl font-extrabold mt-8 mb-4" dangerouslySetInnerHTML={parseLine(trimmedLine.substring(2))} />);
+          } else if (trimmedLine.startsWith('## ')) {
+              elements.push(<h2 key={i} className="text-xl font-bold mt-6 mb-3 border-b pb-2" dangerouslySetInnerHTML={parseLine(trimmedLine.substring(3))} />);
+          } else if (trimmedLine.startsWith('### ')) {
+              elements.push(<h3 key={i} className="text-lg font-semibold mt-4 mb-2" dangerouslySetInnerHTML={parseLine(trimmedLine.substring(4))} />);
+          } else if (trimmedLine.startsWith('* ')) {
+              elements.push(<li key={i} className="ml-5 list-disc" dangerouslySetInnerHTML={parseLine(trimmedLine.substring(2))} />);
+          } else if (trimmedLine !== '') {
+              elements.push(<p key={i} className="mb-2 text-muted-foreground" dangerouslySetInnerHTML={parseLine(trimmedLine)} />);
+          }
+      }
+  });
 
-    if (line.startsWith('|') && line.endsWith('|')) {
-      const columns = line.split('|').slice(1, -1).map(c => c.trim());
-      if (!inTable) {
-        // Start of a new table
-        inTable = true;
-        tableHeaderRead = false;
-        currentTable = (
-          <Table key={`table-${i}`} className="my-4">
-            <TableHeader>
-              <TableRow>
-                {columns.map((header, index) => (
-                  <TableHead key={index} dangerouslySetInnerHTML={parseLine(header)} />
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody></TableBody>
+  if (inTable && tableRows.length > 0) {
+      const header = tableRows.shift();
+      elements.push(
+          <Table key={`table-end`} className="my-4">
+              <TableHeader>
+                  <TableRow>
+                      {header?.map((cell, hIndex) => (
+                          <TableHead key={hIndex} dangerouslySetInnerHTML={parseLine(cell)} />
+                      ))}
+                  </TableRow>
+              </TableHeader>
+              <TableBody>
+                  {tableRows.map((row, rIndex) => (
+                      <TableRow key={rIndex}>
+                          {row.map((cell, cIndex) => (
+                              <TableCell key={cIndex} dangerouslySetInnerHTML={parseLine(cell)} />
+                          ))}
+                      </TableRow>
+                  ))}
+              </TableBody>
           </Table>
-        );
-        elements.push(currentTable);
-      } else if (currentTable) {
-        // Continuing a table
-        if (line.includes('---') && !tableHeaderRead) {
-          tableHeaderRead = true; // This is the separator line, ignore for rendering
-        } else {
-            const tableBody = currentTable.props.children[1];
-            if (tableBody) {
-                tableBody.props.children.push(
-                    <TableRow key={`row-${i}`}>
-                        {columns.map((cell, index) => (
-                            <TableCell key={index} dangerouslySetInnerHTML={parseLine(cell)} />
-                        ))}
-                    </TableRow>
-                );
-            }
-        }
-      }
-    } else {
-      inTable = false;
-      currentTable = null;
-      if (line.startsWith('### ')) {
-        elements.push(<h3 key={i} className="text-lg font-semibold mt-4 mb-2" dangerouslySetInnerHTML={parseLine(line.substring(4))} />);
-      } else if (line.startsWith('## ')) {
-        elements.push(<h2 key={i} className="text-xl font-bold mt-6 mb-3 border-b pb-2" dangerouslySetInnerHTML={parseLine(line.substring(3))} />);
-      } else if (line.startsWith('# ')) {
-        elements.push(<h1 key={i} className="text-2xl font-extrabold mt-8 mb-4" dangerouslySetInnerHTML={parseLine(line.substring(2))} />);
-      } else if (line.startsWith('* ')) {
-        elements.push(<li key={i} className="ml-5 list-disc" dangerouslySetInnerHTML={parseLine(line.substring(2))} />);
-      } else if (line.trim() !== '') {
-        elements.push(<p key={i} className="mb-2 text-muted-foreground" dangerouslySetInnerHTML={parseLine(line)} />);
-      }
-    }
+      );
   }
 
-
   return (
-    <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
+    <div className="prose prose-sm dark:prose-invert max-w-none space-y-2">
       {elements}
     </div>
   );
