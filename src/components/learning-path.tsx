@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from './ui/button';
 import type { LearningPath, LearningTopic, UserInfo, EvaluateTopicUnderstandingOutput } from '@/lib/types';
-import { GraduationCap, Sparkles, BookOpen, ChevronLeft, ChevronRight, CheckCircle, XCircle, Lightbulb } from 'lucide-react';
+import { GraduationCap, Sparkles, BookOpen, CheckCircle, XCircle, Lightbulb } from 'lucide-react';
 import KnowledgeAssessment from './knowledge-assessment';
 import { evaluateUnderstandingAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -102,7 +102,6 @@ const SimpleMarkdownParser = ({ content }: { content: string }) => {
 
 export default function LearningPathComponent({ learningPath, onRestart, userInfo }: LearningPathComponentProps) {
   const [currentTopicIndex, setCurrentTopicIndex] = useState(0);
-  const [currentContentPageIndex, setCurrentContentPageIndex] = useState(0);
   const [stage, setStage] = useState<LearningStage>('content');
   const [topicResults, setTopicResults] = useState<EvaluateTopicUnderstandingOutput | null>(null);
   const [userAnswers, setUserAnswers] = useState<string[]>([]);
@@ -125,20 +124,8 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
     );
   }
 
-  const isLastContentPage = currentContentPageIndex === (currentTopic.content?.length ?? 0) - 1;
-
-  const handleNextPage = () => {
-    if (!isLastContentPage) {
-      setCurrentContentPageIndex(prev => prev + 1);
-    } else {
-      setStage('evaluation');
-    }
-  };
-
-  const handlePrevPage = () => {
-    if (currentContentPageIndex > 0) {
-      setCurrentContentPageIndex(prev => prev - 1);
-    }
+  const handleStartEvaluation = () => {
+    setStage('evaluation');
   };
 
   const handleEvaluationComplete = async (assessment: { questions: LearningTopic['evaluation'], userAnswers: string[] }) => {
@@ -167,7 +154,6 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
   const handleNextTopic = () => {
     if (currentTopicIndex < learningPath.learningPath.length - 1) {
       setCurrentTopicIndex(prev => prev + 1);
-      setCurrentContentPageIndex(0);
       setStage('content');
       setTopicResults(null);
       setUserAnswers([]);
@@ -184,18 +170,15 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
           Topic: {currentTopic.title}
         </CardTitle>
         <CardDescription>
-          Page {currentContentPageIndex + 1} of {currentTopic.content?.length ?? 0}
+          Read through the material below and then start the evaluation.
         </CardDescription>
       </CardHeader>
       <CardContent className="min-h-[300px]">
-        <SimpleMarkdownParser content={currentTopic.content?.[currentContentPageIndex] ?? 'No content available for this page.'} />
+        <SimpleMarkdownParser content={currentTopic.content ?? 'No content available for this topic.'} />
       </CardContent>
-      <CardFooter className="flex justify-between">
-        <Button variant="outline" onClick={handlePrevPage} disabled={currentContentPageIndex === 0}>
-          <ChevronLeft /> Previous
-        </Button>
-        <Button onClick={handleNextPage}>
-          {isLastContentPage ? "Start Evaluation" : "Next"} <ChevronRight />
+      <CardFooter className="flex justify-end">
+        <Button onClick={handleStartEvaluation}>
+          Start Evaluation
         </Button>
       </CardFooter>
     </Card>
