@@ -48,7 +48,7 @@ const prompt = ai.definePrompt({
 Assessment Results: {{{assessmentResults}}}
 Preferred STEM Subject: {{{preferredStemSubject}}}
 
-Create a learning path using inquiry-based pedagogy, that is tailored to the user's assessed knowledge level and is appropriate to the provided subject.`,
+Create a learning path using inquiry-based pedagogy, that is tailored to the user's assessed knowledge level and is appropriate to the provided subject. The output should be a JSON object with a 'learningPath' field containing the markdown formatted learning path.`,
 });
 
 const generatePersonalizedLearningPathFlow = ai.defineFlow(

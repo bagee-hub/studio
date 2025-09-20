@@ -1,5 +1,6 @@
 import type { GenerateKnowledgeAssessmentOutput } from '@/ai/flows/generate-knowledge-assessment';
 import type { EvaluateTopicUnderstandingOutput } from '@/ai/flows/evaluate-topic-understanding';
+import { PersonalizedLearningPathOutput } from '@/ai/flows/personalize-learning-path';
 
 export const STEMSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'Computer Science'] as const;
 export type STEMSubject = typeof STEMSubjects[number];
@@ -16,9 +17,7 @@ export interface UserInfo {
   preferredStemSubject: STEMSubject;
 }
 
-export type Question = GenerateKnowledgeAssessmentOutput['questions'][0] & {
-    imageUri?: string;
-};
+export type Question = GenerateKnowledgeAssessmentOutput['questions'][0];
 
 export interface Assessment {
   questions: Question[];
@@ -26,9 +25,7 @@ export interface Assessment {
   results?: EvaluateTopicUnderstandingOutput;
 }
 
-export interface LearningPath {
-  path: string;
-}
+export type LearningPath = PersonalizedLearningPathOutput;
 
 export interface AppState {
   stage: 'userInfo' | 'assessment' | 'results' | 'learningPath';

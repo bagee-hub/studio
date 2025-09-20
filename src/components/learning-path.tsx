@@ -19,6 +19,7 @@ type LearningPathComponentProps = {
 
 // A simple markdown-to-JSX parser
 const parseLearningPath = (path: string) => {
+    if (!path) return null;
     return path.split('\n').map((line, index) => {
       if (line.startsWith('### ')) {
         return <h3 key={index} className="text-lg font-semibold mt-4 mb-2">{line.substring(4)}</h3>;
@@ -54,7 +55,7 @@ export default function LearningPathComponent({ learningPath, onRestart }: Learn
       </CardHeader>
       <CardContent>
         <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
-            {parseLearningPath(learningPath.path)}
+            {parseLearningPath(learningPath.learningPath)}
         </div>
       </CardContent>
       <CardFooter className="flex justify-end">
