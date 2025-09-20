@@ -60,8 +60,10 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
   const [userAnswers, setUserAnswers] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  
+  const currentTopic = learningPath?.learningPath?.[currentTopicIndex];
 
-  if (!learningPath.learningPath || learningPath.learningPath.length === 0) {
+  if (!currentTopic) {
     return (
       <Card>
         <CardHeader>
@@ -75,8 +77,7 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
     );
   }
 
-  const currentTopic = learningPath.learningPath[currentTopicIndex];
-  const isLastContentPage = currentContentPageIndex === currentTopic.content.length - 1;
+  const isLastContentPage = currentContentPageIndex === (currentTopic.content?.length ?? 0) - 1;
 
   const handleNextPage = () => {
     if (!isLastContentPage) {
@@ -135,11 +136,11 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
           Topic: {currentTopic.title}
         </CardTitle>
         <CardDescription>
-          Page {currentContentPageIndex + 1} of {currentTopic.content.length}
+          Page {currentContentPageIndex + 1} of {currentTopic.content?.length ?? 0}
         </CardDescription>
       </CardHeader>
       <CardContent className="min-h-[300px]">
-        <SimpleMarkdownParser content={currentTopic.content[currentContentPageIndex]} />
+        <SimpleMarkdownParser content={currentTopic.content?.[currentContentPageIndex] ?? 'No content available for this page.'} />
       </CardContent>
       <CardFooter className="flex justify-between">
         <Button variant="outline" onClick={handlePrevPage} disabled={currentContentPageIndex === 0}>
