@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toaster";
-import { AppHeader } from "@/components/app-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,12 +23,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased h-full">
-        <div className="flex flex-col min-h-screen">
-          <AppHeader />
-          <main className="flex-grow container mx-auto px-4 py-8">
-            {children}
-          </main>
-        </div>
+        {children}
         <Toaster />
       </body>
     </html>

@@ -8,6 +8,7 @@ import KnowledgeAssessment from '@/components/knowledge-assessment';
 import AssessmentResults from '@/components/assessment-results';
 import LearningPathComponent from '@/components/learning-path';
 import { Button } from '@/components/ui/button';
+import { AppHeader } from '@/components/app-header';
 
 const initialAppState: AppState = {
   stage: 'userInfo',
@@ -50,7 +51,14 @@ export default function Home() {
   }
 
   if (!isClient) {
-    return null; // or a loading skeleton
+    return (
+      <div className="flex flex-col min-h-screen">
+        <AppHeader showRestart={false} onRestart={() => {}} />
+        <main className="flex-grow container mx-auto px-4 py-8">
+          <div className="w-full max-w-4xl mx-auto" />
+        </main>
+      </div>
+    );
   }
 
   const renderStage = () => {
@@ -83,8 +91,13 @@ export default function Home() {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      {renderStage()}
+    <div className="flex flex-col min-h-screen">
+      <AppHeader showRestart={appState.stage !== 'userInfo'} onRestart={restart} />
+      <main className="flex-grow container mx-auto px-4 py-8">
+        <div className="w-full max-w-4xl mx-auto">
+          {renderStage()}
+        </div>
+      </main>
     </div>
   );
 }
