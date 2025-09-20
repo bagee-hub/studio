@@ -32,7 +32,7 @@ const QuestionSchema = z.object({
   questionText: z.string(),
   options: z.array(z.string()).optional(),
   correctAnswer: z.string(),
-  imageUri: z.string().optional(),
+  imageUri: z.string().url().optional(),
 });
 
 const GenerateKnowledgeAssessmentOutputSchema = z.object({
@@ -64,6 +64,9 @@ const generateKnowledgeAssessmentPrompt = ai.definePrompt({
   Preferred STEM Subject: {{{preferredStemSubject}}}
 
   The questions should be a mix of multiple-choice, true/false, image-based (if applicable and you can find a suitable public domain image), and text-input types.
+  For image-based questions, use a placeholder image from 'https://picsum.photos' if a real image is not available.
+  For example: "https://picsum.photos/seed/123/600/400"
+
   Ensure that the questions are appropriate for the user's age and preferred subject.
 
   The output should be a JSON object containing an array of questions.
