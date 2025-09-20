@@ -72,7 +72,7 @@ Create a learning path using inquiry-based pedagogy, that is tailored to the use
 
 The learning path should be a series of topics. Each topic must contain:
 1. A title.
-2. Learning content as a single Markdown string. The content must be in well-structured Markdown format. Use headings (e.g., #, ##), lists (*), bold (**text**), italic (*text*), and tables to make the content clear, detailed, and engaging.
+2. Learning content as a single Markdown string. The content must be in well-structured Markdown format. Use headings (e.g., #, ##), lists (*), bold (**text**), italic (*text*), and tables to make the content clear, detailed, and engaging. The markdown should be clean and follow standard syntax.
 3. An evaluation section with 2-3 questions (multiple-choice, true-false, or text-input) to assess understanding of the topic.
 
 The output must be a JSON object with a 'learningPath' field containing an array of these topic objects.`,

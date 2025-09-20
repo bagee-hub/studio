@@ -39,44 +39,51 @@ const SimpleMarkdownParser = ({ content }: { content: string }) => {
   const lines = content.split('\n');
   const elements = [];
   let inTable = false;
-  let tableHeader = true;
+  let tableHeaderRead = false;
+  let currentTable: React.ReactElement | null = null;
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    const line = lines[i].trim();
 
     if (line.startsWith('|') && line.endsWith('|')) {
+      const columns = line.split('|').slice(1, -1).map(c => c.trim());
       if (!inTable) {
+        // Start of a new table
         inTable = true;
-        tableHeader = true;
-        elements.push(
+        tableHeaderRead = false;
+        currentTable = (
           <Table key={`table-${i}`} className="my-4">
             <TableHeader>
               <TableRow>
-                {line.split('|').slice(1, -1).map((header, index) => (
-                  <TableHead key={index} dangerouslySetInnerHTML={parseLine(header.trim())} />
+                {columns.map((header, index) => (
+                  <TableHead key={index} dangerouslySetInnerHTML={parseLine(header)} />
                 ))}
               </TableRow>
             </TableHeader>
-            <TableBody>
-            </TableBody>
+            <TableBody></TableBody>
           </Table>
         );
-      } else {
-        const tableBody = elements[elements.length - 1].props.children[1].props.children;
-        if (line.includes('---')) {
-            tableHeader = false; // Separator line
-        } else if (tableBody) {
-          tableBody.push(
-            <TableRow key={`row-${i}`}>
-              {line.split('|').slice(1, -1).map((cell, index) => (
-                <TableCell key={index} dangerouslySetInnerHTML={parseLine(cell.trim())} />
-              ))}
-            </TableRow>
-          );
+        elements.push(currentTable);
+      } else if (currentTable) {
+        // Continuing a table
+        if (line.includes('---') && !tableHeaderRead) {
+          tableHeaderRead = true; // This is the separator line, ignore for rendering
+        } else {
+            const tableBody = currentTable.props.children[1];
+            if (tableBody) {
+                tableBody.props.children.push(
+                    <TableRow key={`row-${i}`}>
+                        {columns.map((cell, index) => (
+                            <TableCell key={index} dangerouslySetInnerHTML={parseLine(cell)} />
+                        ))}
+                    </TableRow>
+                );
+            }
         }
       }
     } else {
       inTable = false;
+      currentTable = null;
       if (line.startsWith('### ')) {
         elements.push(<h3 key={i} className="text-lg font-semibold mt-4 mb-2" dangerouslySetInnerHTML={parseLine(line.substring(4))} />);
       } else if (line.startsWith('## ')) {
