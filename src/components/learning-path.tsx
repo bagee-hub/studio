@@ -27,7 +27,7 @@ type LearningPathComponentProps = {
 type LearningStage = 'content' | 'evaluation' | 'results' | 'completed';
 
 const SimpleMarkdownParser = ({ content }: { content: string }) => {
-  if (!content) return null;
+  if (!content || typeof content !== 'string') return null;
 
   const parseLine = (line: string) => {
     // Bold and Italic
@@ -174,7 +174,7 @@ export default function LearningPathComponent({ learningPath, onRestart, userInf
         </CardDescription>
       </CardHeader>
       <CardContent className="min-h-[300px]">
-        <SimpleMarkdownParser content={currentTopic.content ?? 'No content available for this topic.'} />
+        <SimpleMarkdownParser content={currentTopic.content} />
       </CardContent>
       <CardFooter className="flex justify-end">
         <Button onClick={handleStartEvaluation}>
