@@ -30,7 +30,6 @@ const EvaluateTopicUnderstandingOutputSchema = z.object({
     .array(
       z.object({
         question: z.string().describe('The question that was asked.'),
-        response: z.string().describe('The users response to the question.'),
         isCorrect: z.boolean().describe('Whether the user response was correct or not.'),
         feedback: z
           .string()
@@ -60,10 +59,10 @@ Topic: {{{topic}}}
 Questions and Responses:
 {{#each questions}}
   Question: {{{this}}}
-  Response: {{{../userResponses.[@index]}}}
+  Response: {{{lookup ../userResponses @index}}}
 {{/each}}
 
-Provide an overall assessment of the users understanding of the topic. For each question, identify if the user response was correct, and provide feedback explaining why.
+Provide an overall assessment of the users understanding of the topic. For each question, identify if the user response was correct, and provide feedback explaining why. If a response is empty, note that in the feedback.
 
 Ensure that the feedbackPerQuestion array aligns with the order of questions provided in the input.
 `,

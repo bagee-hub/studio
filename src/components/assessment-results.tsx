@@ -86,7 +86,7 @@ export default function AssessmentResults({ results, userInfo, userAnswers, onCo
                 </AccordionTrigger>
                 <AccordionContent className="space-y-3 pl-8">
                   <p>
-                    <span className="font-semibold">Your answer:</span> {item.response}
+                    <span className="font-semibold">Your answer:</span> {userAnswers[index] || 'No answer provided'}
                   </p>
                   <p className="bg-muted/50 p-3 rounded-md border text-muted-foreground">
                     <span className="font-semibold text-foreground">Feedback:</span> {item.feedback}
