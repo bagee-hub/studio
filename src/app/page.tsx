@@ -63,10 +63,11 @@ export default function Home() {
         }
         return <p>Error: Assessment data not found.</p>;
       case 'results':
-        if (appState.assessment?.results && appState.userInfo) {
+        if (appState.assessment?.results && appState.userInfo && appState.assessment.userAnswers) {
           return <AssessmentResults 
                     results={appState.assessment.results} 
                     userInfo={appState.userInfo} 
+                    userAnswers={appState.assessment.userAnswers}
                     onContinue={handleResultsContinue} 
                   />;
         }

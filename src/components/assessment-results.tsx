@@ -21,10 +21,11 @@ import { useToast } from '@/hooks/use-toast';
 type AssessmentResultsProps = {
   results: EvaluateTopicUnderstandingOutput;
   userInfo: UserInfo;
+  userAnswers: string[];
   onContinue: (learningPath: LearningPath) => void;
 };
 
-export default function AssessmentResults({ results, userInfo, onContinue }: AssessmentResultsProps) {
+export default function AssessmentResults({ results, userInfo, userAnswers, onContinue }: AssessmentResultsProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
