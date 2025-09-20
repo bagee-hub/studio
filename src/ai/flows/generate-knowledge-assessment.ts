@@ -11,8 +11,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { generateImage } from './generate-image';
+import {z} from 'zod';
 
 const GenerateKnowledgeAssessmentInputSchema = z.object({
   name: z.string().describe("The user's name."),
@@ -29,7 +28,7 @@ export type GenerateKnowledgeAssessmentInput = z.infer<
 >;
 
 const QuestionSchema = z.object({
-  type: z.enum(['multiple-choice', 'true-false', 'image-based', 'text-input']),
+  type: z.enum(['multiple-choice', 'true-false', 'text-input']),
   questionText: z.string(),
   options: z.array(z.string()).optional(),
   correctAnswer: z.string(),
@@ -65,11 +64,8 @@ const generateKnowledgeAssessmentPrompt = ai.definePrompt({
   Location: {{{location}}}
   Preferred STEM Subject: {{{preferredStemSubject}}}
 
-  The questions should be a mix of multiple-choice, true/false, image-based (if applicable), and text-input types.
+  The questions should be a mix of multiple-choice, true/false, and text-input types.
   
-  For image-based questions, you MUST provide an 'imageGenerationPrompt' that describes the image to be generated. For example, for a biology question about cells, a good prompt would be 'A diagram of an animal cell with major organelles labeled'.
-  You MUST NOT provide an 'imageUri' in your response.
-
   Ensure that the questions are appropriate for the user's age and preferred subject.
 
   The output should be a JSON object containing an array of questions.
@@ -87,22 +83,6 @@ const generateKnowledgeAssessmentFlow = ai.defineFlow(
     if (!output) {
       throw new Error('Failed to generate assessment questions.');
     }
-
-    const imageGenerationPromises = output.questions.map(async (question) => {
-      if (question.type === 'image-based' && question.imageGenerationPrompt) {
-        try {
-          const imageResult = await generateImage(question.imageGenerationPrompt);
-          question.imageUri = imageResult.imageDataUri;
-        } catch (error) {
-          console.error(`Failed to generate image for question: "${question.questionText}". Using placeholder.`, error);
-          // Fallback to a placeholder if image generation fails
-          question.imageUri = 'https://picsum.photos/seed/placeholder/600/400';
-        }
-      }
-      return question;
-    });
-
-    output.questions = await Promise.all(imageGenerationPromises);
     
     return output;
   }

@@ -50,30 +50,6 @@ const QuestionRenderer = ({
           ))}
         </RadioGroup>
       );
-    case 'image-based':
-      return (
-        <div className="space-y-4">
-          {question.imageUri && (
-             <Image
-                src={question.imageUri}
-                alt="Question image"
-                width={600}
-                height={400}
-                className="rounded-lg border object-cover"
-              />
-          )}
-          <RadioGroup value={userAnswer} onValueChange={onAnswerChange} className="space-y-3">
-            {question.options?.map((option) => (
-              <div key={option} className="flex items-center space-x-3">
-                <RadioGroupItem value={option} id={option} />
-                <Label htmlFor={option} className="font-normal text-base">
-                  {option}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </div>
-      );
     case 'text-input':
       return (
         <Textarea
