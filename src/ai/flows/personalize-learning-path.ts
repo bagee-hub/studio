@@ -23,7 +23,7 @@ const TopicSchema = z.object({
   content: z
     .array(z.string())
     .describe(
-      'The learning content for the topic, split into pages. Each string in the array is a page of markdown content. The content should be rich and well-structured, using headings, lists, and other markdown features to be clear and engaging.'
+      'The learning content for the topic, split into pages. Each string in the array is a page of markdown content. The content should be rich and well-structured, using headings, lists, tables, and other markdown features to be clear and engaging.'
     ),
   evaluation: z
     .array(QuestionSchema)
@@ -72,7 +72,7 @@ Create a learning path using inquiry-based pedagogy, that is tailored to the use
 
 The learning path should be a series of topics. Each topic must contain:
 1. A title.
-2. Learning content, broken down into one or two pages (as an array of strings). The content must be in well-structured Markdown format. Use headings (e.g., #, ##), lists (*), bold (**text**), and italic (*text*) to make the content clear, detailed, and engaging.
+2. Learning content, broken down into one or two pages (as an array of strings). The content must be in well-structured Markdown format. Use headings (e.g., #, ##), lists (*), bold (**text**), italic (*text*), and tables to make the content clear, detailed, and engaging.
 3. An evaluation section with 2-3 questions (multiple-choice, true-false, or text-input) to assess understanding of the topic.
 
 The output must be a JSON object with a 'learningPath' field containing an array of these topic objects.`,

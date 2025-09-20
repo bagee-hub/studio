@@ -16,6 +16,7 @@ import { evaluateUnderstandingAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import LoadingSpinner from './loading-spinner';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 
 type LearningPathComponentProps = {
   learningPath: LearningPath;
@@ -35,26 +36,65 @@ const SimpleMarkdownParser = ({ content }: { content: string }) => {
     return { __html: line };
   };
 
+  const lines = content.split('\n');
+  const elements = [];
+  let inTable = false;
+  let tableHeader = true;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    if (line.startsWith('|') && line.endsWith('|')) {
+      if (!inTable) {
+        inTable = true;
+        tableHeader = true;
+        elements.push(
+          <Table key={`table-${i}`} className="my-4">
+            <TableHeader>
+              <TableRow>
+                {line.split('|').slice(1, -1).map((header, index) => (
+                  <TableHead key={index} dangerouslySetInnerHTML={parseLine(header.trim())} />
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+            </TableBody>
+          </Table>
+        );
+      } else {
+        const tableBody = elements[elements.length - 1].props.children[1].props.children;
+        if (line.includes('---')) {
+            tableHeader = false; // Separator line
+        } else if (tableBody) {
+          tableBody.push(
+            <TableRow key={`row-${i}`}>
+              {line.split('|').slice(1, -1).map((cell, index) => (
+                <TableCell key={index} dangerouslySetInnerHTML={parseLine(cell.trim())} />
+              ))}
+            </TableRow>
+          );
+        }
+      }
+    } else {
+      inTable = false;
+      if (line.startsWith('### ')) {
+        elements.push(<h3 key={i} className="text-lg font-semibold mt-4 mb-2" dangerouslySetInnerHTML={parseLine(line.substring(4))} />);
+      } else if (line.startsWith('## ')) {
+        elements.push(<h2 key={i} className="text-xl font-bold mt-6 mb-3 border-b pb-2" dangerouslySetInnerHTML={parseLine(line.substring(3))} />);
+      } else if (line.startsWith('# ')) {
+        elements.push(<h1 key={i} className="text-2xl font-extrabold mt-8 mb-4" dangerouslySetInnerHTML={parseLine(line.substring(2))} />);
+      } else if (line.startsWith('* ')) {
+        elements.push(<li key={i} className="ml-5 list-disc" dangerouslySetInnerHTML={parseLine(line.substring(2))} />);
+      } else if (line.trim() !== '') {
+        elements.push(<p key={i} className="mb-2 text-muted-foreground" dangerouslySetInnerHTML={parseLine(line)} />);
+      }
+    }
+  }
+
+
   return (
     <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
-      {content.split('\n').map((line, index) => {
-        if (line.startsWith('### ')) {
-          return <h3 key={index} className="text-lg font-semibold mt-4 mb-2" dangerouslySetInnerHTML={parseLine(line.substring(4))} />;
-        }
-        if (line.startsWith('## ')) {
-          return <h2 key={index} className="text-xl font-bold mt-6 mb-3 border-b pb-2" dangerouslySetInnerHTML={parseLine(line.substring(3))} />;
-        }
-        if (line.startsWith('# ')) {
-          return <h1 key={index} className="text-2xl font-extrabold mt-8 mb-4" dangerouslySetInnerHTML={parseLine(line.substring(2))} />;
-        }
-        if (line.startsWith('* ')) {
-          return <li key={index} className="ml-5 list-disc" dangerouslySetInnerHTML={parseLine(line.substring(2))} />;
-        }
-        if (line.trim() === '') {
-          return null;
-        }
-        return <p key={index} className="mb-2 text-muted-foreground" dangerouslySetInnerHTML={parseLine(line)} />;
-      })}
+      {elements}
     </div>
   );
 };
